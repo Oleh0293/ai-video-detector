@@ -1,0 +1,36 @@
+{
+ "id": "0b82b98e66ae",
+ "bytes": 143874825,
+ "parts": [
+  {
+   "file": "encoder-0.bin",
+   "offset": 0,
+   "bytes": 25165824
+  },
+  {
+   "file": "encoder-1.bin",
+   "offset": 25165824,
+   "bytes": 25165824
+  },
+  {
+   "file": "encoder-2.bin",
+   "offset": 50331648,
+   "bytes": 25165824
+  },
+  {
+   "file": "encoder-3.bin",
+   "offset": 75497472,
+   "bytes": 25165824
+  },
+  {
+   "file": "encoder-4.bin",
+   "offset": 100663296,
+   "bytes": 25165824
+  },
+  {
+   "file": "encoder-5.bin",
+   "offset": 125829120,
+   "bytes": 18045705
+  }
+ ]
+}

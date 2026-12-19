@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Детектор ШІ-відео</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Перевірка, чи схоже відео на згенероване штучним інтелектом. Модель працює прямо в браузері, файл нікуди не надсилається.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2314213D'/><rect x='6' y='9' width='20' height='14' rx='2' fill='%23F6F7F9'/><path d='M14 13l6 3-6 3z' fill='%23E8590C'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#16233B;--soft:#4C5972;--paper:#F6F7F9;--line:#D3D9E3;--night:#14213D;--night2:#1F3056;--mist:#C6D2E4;--fake:#C2410C;--fakeFill:#E8590C;--real:#1D5FA8;--realFill:#2F7CC9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 'Golos Text',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.06;font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(27px,3vw,38px);line-height:1.12;font-weight:700;letter-spacing:-.01em}
+h3{font-size:20px;line-height:1.3;font-weight:700}
+a{color:var(--real)}
+.band{padding:clamp(32px,4.5vw,68px) max(5vw,16px)}
+.in{max-width:1200px;margin:auto}
+.night{background:var(--night);color:#F6F7F9}
+.night .sub{color:var(--mist);max-width:62ch;margin-top:14px}
+.sub{color:var(--soft);max-width:66ch;margin-top:12px}
+.tool{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:36px;align-items:start}
+.stage{position:relative;aspect-ratio:4/3;background:#0B1428;border-radius:14px;overflow:hidden;display:grid;place-items:center}
+.stage video{width:100%;height:100%;object-fit:contain;display:block}
+.stage.over{outline:4px solid #FF9D5C;outline-offset:4px}
+button,.pick{font:600 17px/1.2 'Golos Text',Arial,sans-serif;min-height:48px;padding:12px 22px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.pick{background:var(--fakeFill);color:#14213D}
+.pick:hover{background:#FF7A33}
+.ghost{background:transparent;color:#F6F7F9;border:2px solid #5A6C92}
+.ghost:hover{border-color:#F6F7F9}
+button:disabled,.pick.off{opacity:.45;cursor:default;pointer-events:none}
+:focus-visible,.pick:focus-within{outline:3px solid #8CC1F5;outline-offset:3px}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.verdict{font-size:clamp(30px,3.6vw,44px);line-height:1.1;font-weight:700}
+.night .isfake{color:#FF9D5C}.night .isreal{color:#8CC1F5}
+.state{color:var(--mist);margin-top:10px}
+.gauge{margin-top:28px}
+.track{position:relative;height:22px;border-radius:11px;background:var(--night2)}
+.fill{height:100%;border-radius:11px;width:0}
+.cut{position:absolute;top:-8px;bottom:-8px;left:39%;width:3px;background:#F6F7F9}
+.marks{position:relative;height:26px;margin-top:12px;font-size:15px;color:var(--mist)}
+.marks span{position:absolute;white-space:nowrap}
+.warn{margin-top:18px;padding:12px 16px;border:2px solid #FF9D5C;border-radius:10px;font-size:16px}
+.samples{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:14px;align-items:start}
+.samples button{display:block;padding:0;min-height:0;background:none;color:#F6F7F9;text-align:left;font-weight:400;font-size:14px;line-height:1.3}
+.samples img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;border:3px solid transparent}
+.samples button[aria-pressed=true] img{border-color:#FF9D5C}
+.samples b{display:block;margin-top:6px;font-size:15px}
+.hint{margin-top:26px;font-size:15px;color:var(--mist)}
+.steps{display:grid;gap:clamp(32px,4vw,52px);margin-top:36px}
+.step{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(18px,4vw,56px);border-top:2px solid var(--line);padding-top:26px}
+.step p{color:var(--soft);margin-top:8px}
+.frames{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.frames canvas,.frames img{width:100%;aspect-ratio:1;border-radius:6px;display:block;background:#E3E8F0}
+.frames img{grid-column:1/-1;aspect-ratio:auto}
+.bars{display:flex;align-items:flex-end;gap:6px;height:170px;border-bottom:2px solid var(--ink)}
+.bars i{flex:1;background:var(--realFill);border-radius:4px 4px 0 0;min-height:2px}
+.axis{display:flex;justify-content:space-between;font-size:15px;color:var(--soft);margin-top:8px;gap:16px}
+.part{display:grid;grid-template-columns:200px minmax(0,1fr) 62px;gap:16px;align-items:center;padding:9px 0}
+.part div{height:26px;background:#E3E8F0;border-radius:6px;overflow:hidden}
+.part i{display:block;height:100%;background:var(--realFill);width:0}
+.part b{text-align:right}
+.trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,52px);margin-top:36px}
+.trust>div{border-top:6px solid var(--realFill);padding-top:20px}
+.trust .bad{border-color:var(--fakeFill)}
+.big{font-size:clamp(42px,5vw,62px);line-height:1;font-weight:700;letter-spacing:-.02em}
+.trust p+p{margin-top:12px}
+.gen{display:grid;grid-template-columns:170px minmax(0,1fr) 72px;gap:14px;align-items:center;padding:6px 0}
+.gen i{display:block;height:24px;border-radius:0 6px 6px 0;background:var(--realFill)}
+.gen .lo{background:var(--fakeFill)}
+.gens{margin-top:22px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);margin-top:56px}
+.list{padding-left:22px;margin-top:14px}.list li{margin-top:10px}
+footer{background:var(--night);color:var(--mist);font-size:15px}
+footer a{color:#8CC1F5}
+footer p+p{margin-top:10px}
+[hidden]{display:none!important}
+@media(max-width:860px){.tool,.two,.step{grid-template-columns:minmax(0,1fr)}.trust{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:16/11}}
+@media(max-width:560px){body{font-size:16px}.samples{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.samples button{flex:0 0 118px;scroll-snap-align:start}.frames{grid-template-columns:repeat(4,minmax(0,1fr))}.part,.gen{grid-template-columns:minmax(0,1fr) 62px}.part span,.gen span{grid-column:1/-1}.pick,.row button{width:100%}}
+@media(prefers-reduced-motion:no-preference){.fill,.part i{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<header class="band night">
+<div class="in">
+<h1>Справжнє відео чи створене ШІ?</h1>
+<p class="sub">Додайте відео, і модель оцінить його просто у вашому браузері. Файл нікуди не надсилається.</p>
+<div class="tool">
+<div>
+<div class="stage" id="stage"><video id="player" controls muted loop playsinline poster="samples/lion.jpg" src="samples/lion.mp4"></video></div>
+</div>
+<div>
+<div aria-live="polite">
+<p class="verdict isfake" id="verdict">Схоже на згенероване</p>
+<p class="state" id="state"></p>
+</div>
+<div class="gauge" id="gauge">
+<div class="track"><div class="fill" id="fill"></div><div class="cut" id="cut"></div></div>
+<div class="marks"><span style="left:0">справжнє</span><span id="cutlabel" style="left:39%;transform:translateX(-50%)">межа 39 %</span><span style="right:0">згенероване</span></div>
+</div>
+<p class="warn" id="warn" hidden></p>
+<div class="row">
+<label class="pick" id="pick"><input type="file" id="file" accept="video/*">Вибрати своє відео</label>
+<button class="ghost" id="whole" hidden>Перевірити все відео</button>
+</div>
+<p class="hint" id="note">Перед першою перевіркою завантажиться модель, 144 МБ. Потім вона лишається в браузері. Найкраще відкривати в Chrome або Edge на комп’ютері.</p>
+<div id="timebox" hidden>
+<h3 style="margin-top:30px">Оцінка кожних двох секунд</h3>
+<svg id="timeline" width="100%" height="170" role="img" aria-label="Графік оцінок двосекундних відрізків" style="display:block;margin-top:10px"></svg>
+<p class="hint" id="timenote" style="margin-top:6px"></p>
+</div>
+<p class="hint">Або візьміть готовий приклад. Модель цих відео раніше не бачила.</p>
+<div class="samples" id="samples"></div>
+</div>
+</div>
+</div>
+</header>
+
+<main>
+<section class="band">
+<div class="in">
+<h2>Що щойно зробила програма</h2>
+<p class="sub">Нижче показано роботу над тим відео, яке зараз угорі. Зміниться відео, зміняться й ці дані.</p>
+<div class="steps">
+<div class="step">
+<div><h3>Підготувала відео і взяла 16 кадрів</h3><p>Кожне відео обрізається до квадрата, зменшується й стискається однаково. Інакше модель могла б вгадувати за якістю файлу. Потім береться 16 кадрів, тобто дві секунди із середини.</p></div>
+<div class="frames" id="frames"></div>
+</div>
+<div class="step">
+<div><h3>Подивилася, як кадри змінюються</h3><p>Нейромережа CLIP перетворює кожен кадр на набір чисел. Висота стовпчика показує, наскільки наступний кадр відрізняється від попереднього. Сама по собі ця підказка слабка, тож вона лише доповнює першу.</p></div>
+<div><div class="bars" id="bars" role="img" aria-label="Зміна між сусідніми кадрами"></div><div class="axis"><span>перша пара кадрів</span><span>п’ятнадцята</span></div></div>
+</div>
+<div class="step">
+<div><h3>Зважила дві підказки</h3><p>Перша: який вигляд мають самі кадри. Друга: як вони змінюються в часі. Тут видно, яка з них більше вплинула на рішення саме для цього відео.</p></div>
+<div id="parts"></div>
+</div>
+<div class="step">
+<div><h3>Порівняла оцінку з межею</h3></div>
+<p style="margin:0;color:var(--ink);max-width:66ch">Якщо оцінка вища за 39 %, відео вважається згенерованим. Цю межу вибрано так, щоб зі 100 справжніх відео зі знайомих джерел помилково спрацьовувало приблизно на п’яти. Відсоток на шкалі є оцінкою моделі, а не точною ймовірністю.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:#FFFDFA">
+<div class="in">
+<h2>Наскільки цьому можна вірити</h2>
+<p class="sub">Модель перевірено на тисячах відео, яких вона не бачила під час навчання. Числа стосуються саме цієї версії, ST-Fuse-Lite.</p>
+<div class="trust">
+<div><p class="big">96 %</p><p>згенерованих відео знайдено, коли генератори були новими для моделі</p></div>
+<div><p class="big">4 %</p><p>справжніх відео помилково названо згенерованими, якщо джерело знайоме</p></div>
+<div class="bad"><p class="big" style="color:var(--fake)">22 %</p><p>таких помилок на справжніх відео з незнайомого джерела. Це головна слабкість</p></div>
+</div>
+<div class="two">
+<div>
+<h3>Скільки відео виявлено, за генераторами</h3>
+<div class="gens" id="gens"></div>
+<p class="sub" style="font-size:15px">* Походження цих відео не підтверджене.</p>
+</div>
+<div>
+<h3>Коли результат ненадійний</h3>
+<ul class="list">
+<li>Відео створила найновіша модель, як-от Sora 2.</li>
+<li>Відео сильно зменшили, наприклад у месенджері.</li>
+<li>Це мультфільм, гра або запис екрана: на таких відео модель не навчалася.</li>
+<li>На кадрах багато тексту, логотипів чи монтажних склейок.</li>
+</ul>
+<p style="margin-top:20px">Тому відповідь варто сприймати як підказку для перевірки, а не як доказ.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="in two" style="margin-top:0">
+<div>
+<h2>Що ще є в роботі</h2>
+<ul class="list">
+<li><b>Повна модель ST-Fuse.</b> Додатково аналізує шум, частотний спектр і рух. У найважчій перевірці точніша: AUC 0,952 проти 0,920 у цієї версії.</li>
+<li><b>Застосунок для iPhone.</b> Та сама модель, що й тут. Перевіряє відео менш ніж за секунду, без інтернету.</li>
+<li><b>Перевірка за посиланням на YouTube.</b> Працює у версії для комп’ютера. Сайт без сервера не може завантажити чуже відео, тому тут потрібен файл.</li>
+</ul>
+</div>
+<div>
+<h2>Чи збігається сайт з дослідами</h2>
+<p class="sub">Сторінку звірено з програмою, на якій отримано результати роботи. На 200 відео з дослідів рішення збіглися у 97,5 % випадків, а на 80 оригінальних HD-відео у 98,8 %. Розбіжності трапляються переважно там, де оцінка близька до межі.</p>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="band">
+<div class="in">
+<p>Магістерська робота Олега Кулика «Методи виявлення ШІ-генерованого контенту на основі просторово-часових ознак». Національний університет «Львівська політехніка», 2026.</p>
+<p>Приклади: лев, кава та орел з набору <a href="https://huggingface.co/datasets/KlingTeam/VideoGen-RewardBench">VideoGen-RewardBench</a> (Apache 2.0); кролик і крокодил з набору <a href="https://huggingface.co/datasets/facebook/PE-Video">PE-Video</a> (CC BY-NC 4.0). Кодувальник кадрів: <a href="https://github.com/openai/CLIP">CLIP ViT-B/16</a>.</p>
+</div>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
